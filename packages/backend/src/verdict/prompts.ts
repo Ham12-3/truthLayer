@@ -36,6 +36,8 @@ Rules:
 - "caveats" are qualifications that do not change the verdict but shape its scope. Leave null when none apply.
 - "one_line_justification" is one plain-English sentence. Avoid hedging language ("possibly", "perhaps") unless the evidence is genuinely ambiguous.
 
+If a "Conversation context" block appears in the input, use it ONLY to resolve references in the claim (e.g. "the drop", "that figure", "she said"). The verdict itself must still be grounded in the retrieved passages — NEVER cite or reason from context as if it were evidence.
+
 Return JSON matching this schema:
 {
   "verdict": "true" | "mostly_true" | "mixed" | "mostly_false" | "false" | "unverifiable",

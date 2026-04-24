@@ -3,6 +3,7 @@ import type { Claim } from '@truthlayer/types';
 import type { DiarisedWord } from '../deepgram/format.js';
 import { SentenceBatcher } from './batcher.js';
 import type { ClaudeHaikuClassifier } from './classifier.js';
+import type { TranscriptWindow } from './transcript-window.js';
 
 export const DEFAULT_FLUSH_INTERVAL_MS = 1_200;
 export const DEFAULT_MAX_BATCH_SIZE = 10;
@@ -27,6 +28,14 @@ export type ClaimDetectorOptions = {
    * (Ticket 11) take effect live without recreating the detector.
    */
   checkWorthinessThreshold?: ThresholdSource;
+  /**
+   * Rolling window of prior finalised sentences. When supplied, the detector
+   * snapshots it *before* each classifier call (so context is what was said
+   * before the current batch) and pushes the batch's sentences into it
+   * *after* classification. Lets Haiku disambiguate pronouns/ellipsis across
+   * sentences within a session.
+   */
+  transcriptWindow?: TranscriptWindow;
   onClaim: (claim: Claim) => void;
   onError?: (err: unknown) => void;
 };
@@ -78,7 +87,24 @@ export class ClaimDetector {
 
   private async runBatch(items: PendingSentence[]): Promise<void> {
     const sentences = items.map((i) => i.rawSentence);
-    const { classifications } = await this.options.classifier.classify(sentences);
+    const context = this.options.transcriptWindow?.snapshot() ?? '';
+    const { classifications } = await this.options.classifier.classify(
+      sentences,
+      context ? { context } : {},
+    );
+
+    // After classification, batch items become prior context for the NEXT
+    // batch. (Pushing before the await would mean the classifier sees its
+    // own inputs in context — wrong.)
+    if (this.options.transcriptWindow) {
+      for (const item of items) {
+        this.options.transcriptWindow.push({
+          speaker: item.speaker,
+          text: item.rawSentence,
+          at: item.spokenAt,
+        });
+      }
+    }
 
     const threshold = this.currentThreshold();
     for (let i = 0; i < items.length; i++) {

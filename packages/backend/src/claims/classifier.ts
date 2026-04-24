@@ -38,7 +38,10 @@ export class ClaudeHaikuClassifier {
     this.model = options.model ?? DEFAULT_MODEL;
   }
 
-  async classify(sentences: string[]): Promise<ClassifyResult> {
+  async classify(
+    sentences: string[],
+    options: { context?: string } = {},
+  ): Promise<ClassifyResult> {
     if (sentences.length === 0) {
       return {
         classifications: [],
@@ -50,6 +53,8 @@ export class ClaudeHaikuClassifier {
         },
       };
     }
+
+    const userMessage = buildUserMessage(sentences, options.context);
 
     const response = await this.client.messages.create({
       model: this.model,
@@ -65,7 +70,7 @@ export class ClaudeHaikuClassifier {
       messages: [
         {
           role: 'user',
-          content: `Input sentences:\n${JSON.stringify(sentences)}`,
+          content: userMessage,
         },
       ],
     });
@@ -88,6 +93,20 @@ export class ClaudeHaikuClassifier {
       },
     };
   }
+}
+
+export function buildUserMessage(
+  sentences: string[],
+  context: string | undefined,
+): string {
+  if (context && context.trim().length > 0) {
+    return (
+      `Conversation context (prior transcript, for disambiguation only — do NOT classify these):\n` +
+      `${context}\n\n` +
+      `Input sentences (classify these only):\n${JSON.stringify(sentences)}`
+    );
+  }
+  return `Input sentences:\n${JSON.stringify(sentences)}`;
 }
 
 function parseClassifications(text: string, expected: number): Classification[] {

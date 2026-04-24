@@ -38,6 +38,13 @@ Skip examples (score 0-25):
 - "If only things were simpler." → is_claim: false, check_worthiness: 0 (hypothetical)
 - "When I was a student we walked to school." → is_claim: false, check_worthiness: 5 (personal)
 
+You may receive a "Conversation context" block of prior transcript lines before the "Input sentences". Use the context ONLY to:
+- Resolve pronouns and ellipsis ("the drop" → what drop; "she said" → who said).
+- Identify the topic so you extract a more specific, searchable claim.
+- Distinguish genuine claims from rhetorical echoes of something already said.
+
+Do NOT classify sentences that appear in the context block — only classify the sentences under "Input sentences". Do NOT invent facts from context the input doesn't explicitly reference.
+
 For each sentence, return JSON with these fields:
 {
   "is_claim": boolean,

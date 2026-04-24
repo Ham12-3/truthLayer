@@ -51,6 +51,7 @@ export class ClaudeSonnetSynthesiser {
   async synthesise(
     claim: Claim,
     passages: Passage[],
+    options: { context?: string } = {},
   ): Promise<SynthesiseResult> {
     if (passages.length === 0) {
       return {
@@ -59,7 +60,7 @@ export class ClaudeSonnetSynthesiser {
       };
     }
 
-    const userMessage = buildUserMessage(claim, passages);
+    const userMessage = buildUserMessage(claim, passages, options.context);
 
     const response = await this.client.messages.create({
       model: this.model,
@@ -96,10 +97,19 @@ export class ClaudeSonnetSynthesiser {
   }
 }
 
-function buildUserMessage(claim: Claim, passages: Passage[]): string {
+export function buildUserMessage(
+  claim: Claim,
+  passages: Passage[],
+  context: string | undefined = undefined,
+): string {
   const lines: string[] = [];
   lines.push(`Claim: "${claim.normalisedClaim || claim.rawSentence}"`);
   lines.push('');
+  if (context && context.trim().length > 0) {
+    lines.push('Conversation context (prior transcript — for disambiguation only):');
+    lines.push(context);
+    lines.push('');
+  }
   lines.push('Retrieved passages:');
   passages.forEach((p, i) => {
     const idx = i + 1;

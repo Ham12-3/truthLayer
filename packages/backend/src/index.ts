@@ -38,6 +38,7 @@ import {
 } from './transcription/factory.js';
 import { ClaudeHaikuClassifier } from './claims/classifier.js';
 import { ClaimDetector, dominantSpeaker } from './claims/detector.js';
+import { TranscriptWindow } from './claims/transcript-window.js';
 import { GoogleFactCheckClient } from './factcheck/client.js';
 import { RetrievalService } from './retrieval/service.js';
 import { TavilyRetriever } from './retrieval/tavily.js';
@@ -309,6 +310,10 @@ server.get('/audio', { websocket: true }, async (socket) => {
   });
 
   const speakerRoster = new SpeakerRoster();
+  // Per-session rolling window of prior finalised sentences. Haiku + Sonnet
+  // both read from the same snapshot so pronoun/ellipsis resolution stays
+  // consistent across the classify + synthesise hops.
+  const transcriptWindow = new TranscriptWindow();
 
   const detector = classifier
     ? new ClaimDetector({
@@ -316,6 +321,7 @@ server.get('/audio', { websocket: true }, async (socket) => {
         classifier,
         checkWorthinessThreshold: () =>
           backendSettings.checkWorthinessThreshold,
+        transcriptWindow,
         onClaim: (claim) => {
           server.log.info(
             {
@@ -335,7 +341,7 @@ server.get('/audio', { websocket: true }, async (socket) => {
             at: Date.now(),
           });
 
-          void runFactCheckThenRetrieval(claim, sessionId);
+          void runFactCheckThenRetrieval(claim, sessionId, transcriptWindow);
         },
         onError: (err) => {
           server.log.error({ err, sessionId }, 'claim detector error');
@@ -487,6 +493,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
 async function runFactCheckThenRetrieval(
   claim: Claim,
   sessionId: string,
+  transcriptWindow?: TranscriptWindow,
 ): Promise<void> {
   // 1. Rate limiter — drop if this session is already at cap for the current
   // minute. Belongs before the cache check so a single pathological clip
@@ -649,9 +656,11 @@ async function runFactCheckThenRetrieval(
 
   const synthStarted = Date.now();
   try {
+    const context = transcriptWindow?.snapshot() ?? '';
     const { verdict, usage } = await synthesiser.synthesise(
       claim,
       filteredPassages,
+      context ? { context } : {},
     );
     const elapsedMs = Date.now() - synthStarted;
     logVerdict(claim, verdict, sessionId, 'sonnet', usage, elapsedMs);
