@@ -33,9 +33,7 @@ export function ClaimList({
         />
       ))}
       <div className="tl-claim-list-end">
-        <button type="button" className="tl-footer-link" disabled>
-          No earlier claims
-        </button>
+        <span className="tl-claim-list-end-label">No earlier claims</span>
       </div>
     </div>
   );
