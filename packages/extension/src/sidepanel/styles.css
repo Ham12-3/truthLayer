@@ -107,12 +107,26 @@ body {
   gap: 8px;
 }
 
-.tl-brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tl-accent);
+.tl-brand-mark {
+  width: 18px;
+  height: 18px;
+  stroke: var(--tl-text);
+  fill: var(--tl-text);
   display: inline-block;
+  flex-shrink: 0;
+}
+
+.tl-brand-mark rect {
+  fill: var(--tl-text);
+}
+
+.tl-brand-mark circle {
+  stroke: var(--tl-text);
+  fill: none;
+}
+
+.tl-brand-mark line {
+  stroke: var(--tl-text);
 }
 
 .tl-brand-name {
@@ -130,41 +144,64 @@ body {
 }
 
 .tl-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--tl-font-mono);
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--tl-text-faint);
-  padding: 2px 6px;
-  border: 1px solid var(--tl-border);
-  border-radius: 2px;
+  color: var(--tl-text-muted);
+  padding: 0;
+  border: none;
+}
+
+.tl-conn::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tl-text-faint);
+  flex-shrink: 0;
 }
 
 .tl-conn-open {
   color: var(--tl-text);
 }
 
+.tl-conn-open::before {
+  background: var(--tl-green);
+}
+
 .tl-conn-connecting {
   color: var(--tl-text-muted);
 }
 
+.tl-conn-connecting::before {
+  background: var(--tl-amber);
+}
+
 .tl-conn-closed {
-  color: #a33;
-  border-color: #e0c0c0;
+  color: var(--tl-red);
+}
+
+.tl-conn-closed::before {
+  background: var(--tl-red);
 }
 
 .tl-pause {
-  font-family: inherit;
-  font-size: 11px;
-  padding: 4px 10px;
-  border: 1px solid var(--tl-border-strong);
+  font-family: var(--tl-font-mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--tl-border);
   background: var(--tl-bg);
-  color: var(--tl-text);
+  color: var(--tl-text-muted);
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: var(--tl-radius-sm);
+  transition: all 140ms ease-out;
 }
 
 .tl-pause:hover {
-  background: var(--tl-bg-muted);
+  border-color: var(--tl-border-strong);
+  color: var(--tl-text);
 }
 
 .tl-pause[aria-pressed='true'] {
@@ -266,11 +303,10 @@ body {
 
 .tl-transcript-speaker {
   display: inline-block;
+  font-family: var(--tl-font-mono);
   font-size: 10px;
   color: var(--tl-text-faint);
   margin-right: 6px;
-  font-variant: all-small-caps;
-  letter-spacing: 0.04em;
 }
 
 .tl-transcript-text {
@@ -357,18 +393,23 @@ body {
 .tl-card-meta {
   display: flex;
   gap: 8px;
-  align-items: baseline;
-  font-size: 10px;
+  align-items: center;
+  font-size: 11px;
   color: var(--tl-text-faint);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* No uppercase / letter-spacing — metadata should whisper, not shout. */
+}
+
+.tl-card-time {
+  font-variant-numeric: tabular-nums;
 }
 
 .tl-card-speaker {
   border: 1px solid var(--tl-border);
-  padding: 0 4px;
-  border-radius: 2px;
+  padding: 0 5px;
+  border-radius: var(--tl-radius-sm);
   color: var(--tl-text-muted);
+  font-family: var(--tl-font-mono);
+  font-size: 10px;
 }
 
 .tl-card-arrow {
@@ -462,51 +503,59 @@ body {
   font-size: 9px;
 }
 
-.tl-badge-false {
-  background: #111;
-  color: #fff;
-  border-color: #111;
-}
+/* Unified badge grammar:
+ *   - Strong verdicts (true / false) fill with the tint colour + white text.
+ *   - Moderate verdicts (mostly_* / mixed) use the same tint at low opacity
+ *     with dark text + coloured border.
+ *   - Unverifiable / pending stay neutral grey, italic, clearly "no signal".
+ * Two axes — accent colour, fill strength — instead of the previous six
+ * one-off treatments. */
 
-.tl-badge-false .tl-badge-conf {
-  color: #ccc;
+.tl-badge-false {
+  background: var(--tl-red);
+  color: #fff;
+  border-color: var(--tl-red);
 }
 
 .tl-badge-mostly_false {
-  background: #444;
-  color: #fff;
-  border-color: #444;
-}
-
-.tl-badge-mostly_false .tl-badge-conf {
-  color: #ccc;
-}
-
-.tl-badge-mixed {
-  background: var(--tl-bg);
-  border-style: dashed;
-}
-
-.tl-badge-mostly_true {
-  background: #eee;
+  background: var(--tl-red-bg);
+  color: var(--tl-red);
+  border-color: var(--tl-red);
 }
 
 .tl-badge-true {
-  background: var(--tl-bg);
-  border-color: var(--tl-text);
-  border-width: 2px;
-  padding: 2px 7px; /* re-balance for thicker border */
+  background: var(--tl-green);
+  color: #fff;
+  border-color: var(--tl-green);
 }
 
-.tl-badge-unverifiable {
-  color: var(--tl-text-muted);
-  background: var(--tl-bg-muted);
-  border-color: var(--tl-border);
-  font-style: italic;
+.tl-badge-mostly_true {
+  background: var(--tl-green-bg);
+  color: var(--tl-green);
+  border-color: var(--tl-green);
 }
 
+.tl-badge-mixed {
+  background: var(--tl-amber-bg);
+  color: var(--tl-amber);
+  border-color: var(--tl-amber);
+}
+
+.tl-badge-false .tl-badge-conf,
+.tl-badge-true .tl-badge-conf {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.tl-badge-mostly_false .tl-badge-conf,
+.tl-badge-mostly_true .tl-badge-conf,
+.tl-badge-mixed .tl-badge-conf {
+  color: currentColor;
+  opacity: 0.7;
+}
+
+.tl-badge-unverifiable,
 .tl-badge-pending {
-  color: var(--tl-text-faint);
+  color: var(--tl-text-muted);
   background: var(--tl-bg-muted);
   border-color: var(--tl-border);
   font-style: italic;
