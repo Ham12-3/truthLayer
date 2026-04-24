@@ -1,9 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { ClaimType } from '@truthlayer/types';
 import { CLASSIFIER_SYSTEM_PROMPT } from './prompts.js';
+import { TOPIC_INFERENCE_SYSTEM_PROMPT } from '../topic/prompts.js';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const MAX_TOKENS = 2048;
+const TOPIC_MAX_TOKENS = 80;
 
 export type Classification = {
   isClaim: boolean;
@@ -40,7 +42,7 @@ export class ClaudeHaikuClassifier {
 
   async classify(
     sentences: string[],
-    options: { context?: string } = {},
+    options: { context?: string; topic?: string | null } = {},
   ): Promise<ClassifyResult> {
     if (sentences.length === 0) {
       return {
@@ -54,7 +56,11 @@ export class ClaudeHaikuClassifier {
       };
     }
 
-    const userMessage = buildUserMessage(sentences, options.context);
+    const userMessage = buildUserMessage(
+      sentences,
+      options.context,
+      options.topic ?? undefined,
+    );
 
     const response = await this.client.messages.create({
       model: this.model,
@@ -93,20 +99,66 @@ export class ClaudeHaikuClassifier {
       },
     };
   }
+
+  /**
+   * Summarise what a live transcript slice is about, in one sentence, for
+   * downstream disambiguation. Uses the same Haiku model + client so no
+   * extra SDK instance is created. Returns empty string on blank input.
+   */
+  async inferTopic(transcript: string): Promise<string> {
+    const trimmed = transcript.trim();
+    if (!trimmed) return '';
+
+    const response = await this.client.messages.create({
+      model: this.model,
+      max_tokens: TOPIC_MAX_TOKENS,
+      temperature: 0,
+      system: [
+        {
+          type: 'text',
+          text: TOPIC_INFERENCE_SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
+      messages: [
+        {
+          role: 'user',
+          content: `Transcript:\n${trimmed}`,
+        },
+      ],
+    });
+
+    const text = response.content
+      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+      .map((b) => b.text)
+      .join('')
+      .trim();
+
+    // Strip any stray wrapping quotes the model sometimes adds.
+    return text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  }
 }
 
 export function buildUserMessage(
   sentences: string[],
   context: string | undefined,
+  topic: string | undefined = undefined,
 ): string {
+  const parts: string[] = [];
+  if (topic && topic.trim().length > 0) {
+    parts.push(`Conversation topic: ${topic.trim()}`);
+  }
   if (context && context.trim().length > 0) {
-    return (
-      `Conversation context (prior transcript, for disambiguation only — do NOT classify these):\n` +
-      `${context}\n\n` +
-      `Input sentences (classify these only):\n${JSON.stringify(sentences)}`
+    parts.push(
+      `Conversation context (prior transcript, for disambiguation only — do NOT classify these):\n${context}`,
     );
   }
-  return `Input sentences:\n${JSON.stringify(sentences)}`;
+  parts.push(
+    parts.length > 0
+      ? `Input sentences (classify these only):\n${JSON.stringify(sentences)}`
+      : `Input sentences:\n${JSON.stringify(sentences)}`,
+  );
+  return parts.join('\n\n');
 }
 
 function parseClassifications(text: string, expected: number): Classification[] {

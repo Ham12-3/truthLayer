@@ -36,7 +36,14 @@ Rules:
 - "caveats" are qualifications that do not change the verdict but shape its scope. Leave null when none apply.
 - "one_line_justification" is one plain-English sentence. Avoid hedging language ("possibly", "perhaps") unless the evidence is genuinely ambiguous.
 
-If a "Conversation context" block appears in the input, use it ONLY to resolve references in the claim (e.g. "the drop", "that figure", "she said"). The verdict itself must still be grounded in the retrieved passages — NEVER cite or reason from context as if it were evidence.
+If a "Conversation topic" line appears, use it to disambiguate generic terms ("core" could mean "core inflation" or "core values" — the topic usually settles it). Never cite the topic as evidence.
+
+If a "Conversation context" block appears, use it ONLY to resolve references in the claim (e.g. "the drop", "that figure", "she said"). The verdict itself must still be grounded in the retrieved passages — NEVER cite or reason from context as if it were evidence.
+
+If a "Related prior verdicts" block appears, these are earlier rulings the same session produced on similar-looking claims. Use them for two things only:
+- Consistency: if two prior verdicts at high confidence agreed that a related claim is (e.g.) "mostly_true", a new claim that restates the same fact should probably not land on the opposite label without a clear reason from the new passages.
+- Dissent detection: if prior verdicts on related claims landed differently ("mostly_true" vs "mostly_false"), the current claim likely lives in contested territory — prefer "mixed" over forcing a clean extreme.
+NEVER copy a prior verdict's sources, reasoning bullets, or exact confidence. Your JSON must be synthesised fresh from the retrieved passages for THIS claim.
 
 Return JSON matching this schema:
 {

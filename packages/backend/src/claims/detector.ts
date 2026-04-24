@@ -4,6 +4,7 @@ import type { DiarisedWord } from '../deepgram/format.js';
 import { SentenceBatcher } from './batcher.js';
 import type { ClaudeHaikuClassifier } from './classifier.js';
 import type { TranscriptWindow } from './transcript-window.js';
+import type { TopicTracker } from '../topic/tracker.js';
 
 export const DEFAULT_FLUSH_INTERVAL_MS = 1_200;
 export const DEFAULT_MAX_BATCH_SIZE = 10;
@@ -36,6 +37,13 @@ export type ClaimDetectorOptions = {
    * sentences within a session.
    */
   transcriptWindow?: TranscriptWindow;
+  /**
+   * Session topic tracker. When supplied, the detector reads `current()` into
+   * the classifier options for each batch, calls `markClaim()` for every
+   * detected claim, and fires a fire-and-forget `refresh()` when the tracker
+   * signals readiness (cooldown + claim-count gated).
+   */
+  topicTracker?: TopicTracker;
   onClaim: (claim: Claim) => void;
   onError?: (err: unknown) => void;
 };
@@ -88,9 +96,13 @@ export class ClaimDetector {
   private async runBatch(items: PendingSentence[]): Promise<void> {
     const sentences = items.map((i) => i.rawSentence);
     const context = this.options.transcriptWindow?.snapshot() ?? '';
+    const topic = this.options.topicTracker?.current() ?? null;
+    const classifyOpts: { context?: string; topic?: string | null } = {};
+    if (context) classifyOpts.context = context;
+    if (topic) classifyOpts.topic = topic;
     const { classifications } = await this.options.classifier.classify(
       sentences,
-      context ? { context } : {},
+      classifyOpts,
     );
 
     // After classification, batch items become prior context for the NEXT
@@ -107,6 +119,7 @@ export class ClaimDetector {
     }
 
     const threshold = this.currentThreshold();
+    let detectedInBatch = 0;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const c = classifications[i];
@@ -125,6 +138,24 @@ export class ClaimDetector {
         checkWorthiness: c.checkWorthiness,
       };
       this.options.onClaim(claim);
+      detectedInBatch++;
+    }
+
+    // Topic refresh cadence is claim-gated, not batch-gated — silence
+    // doesn't trigger a refresh, but a flurry of claims does.
+    const tracker = this.options.topicTracker;
+    const window = this.options.transcriptWindow;
+    if (tracker && window && detectedInBatch > 0) {
+      for (let i = 0; i < detectedInBatch; i++) tracker.markClaim();
+      if (tracker.shouldRefresh()) {
+        const transcript = window.snapshot();
+        if (transcript) {
+          const classifier = this.options.classifier;
+          void tracker
+            .refresh((t) => classifier.inferTopic(t), transcript)
+            .catch((err) => this.options.onError?.(err));
+        }
+      }
     }
   }
 }

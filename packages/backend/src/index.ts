@@ -39,6 +39,8 @@ import {
 import { ClaudeHaikuClassifier } from './claims/classifier.js';
 import { ClaimDetector, dominantSpeaker } from './claims/detector.js';
 import { TranscriptWindow } from './claims/transcript-window.js';
+import { ClaimRegistry } from './claims/registry.js';
+import { TopicTracker } from './topic/tracker.js';
 import { GoogleFactCheckClient } from './factcheck/client.js';
 import { RetrievalService } from './retrieval/service.js';
 import { TavilyRetriever } from './retrieval/tavily.js';
@@ -314,6 +316,14 @@ server.get('/audio', { websocket: true }, async (socket) => {
   // both read from the same snapshot so pronoun/ellipsis resolution stays
   // consistent across the classify + synthesise hops.
   const transcriptWindow = new TranscriptWindow();
+  // Per-session ledger of prior claims+verdicts. Layer B: Sonnet reads the
+  // top-K related priors before ruling on a new claim so verdicts stay
+  // coherent across the session.
+  const claimRegistry = new ClaimRegistry();
+  // Per-session topic tracker. Layer C: Haiku infers a one-sentence summary
+  // every N new claims (cooldown-gated), used by classifier + synthesiser
+  // for disambiguation only.
+  const topicTracker = new TopicTracker();
 
   const detector = classifier
     ? new ClaimDetector({
@@ -322,6 +332,7 @@ server.get('/audio', { websocket: true }, async (socket) => {
         checkWorthinessThreshold: () =>
           backendSettings.checkWorthinessThreshold,
         transcriptWindow,
+        topicTracker,
         onClaim: (claim) => {
           server.log.info(
             {
@@ -341,7 +352,13 @@ server.get('/audio', { websocket: true }, async (socket) => {
             at: Date.now(),
           });
 
-          void runFactCheckThenRetrieval(claim, sessionId, transcriptWindow);
+          void runFactCheckThenRetrieval(
+            claim,
+            sessionId,
+            transcriptWindow,
+            claimRegistry,
+            topicTracker,
+          );
         },
         onError: (err) => {
           server.log.error({ err, sessionId }, 'claim detector error');
@@ -494,6 +511,8 @@ async function runFactCheckThenRetrieval(
   claim: Claim,
   sessionId: string,
   transcriptWindow?: TranscriptWindow,
+  claimRegistry?: ClaimRegistry,
+  topicTracker?: TopicTracker,
 ): Promise<void> {
   // 1. Rate limiter — drop if this session is already at cap for the current
   // minute. Belongs before the cache check so a single pathological clip
@@ -541,7 +560,16 @@ async function runFactCheckThenRetrieval(
         },
         `CACHE HIT [${cached.verdict.verdict}] ratio=${Math.round(s.ratio * 100)}%`,
       );
-      logVerdict(claim, cached.verdict, sessionId, cached.synthesisedBy, undefined, 0, true);
+      logVerdict(
+        claim,
+        cached.verdict,
+        sessionId,
+        cached.synthesisedBy,
+        undefined,
+        0,
+        true,
+        claimRegistry,
+      );
       return;
     }
   } catch (err) {
@@ -574,7 +602,16 @@ async function runFactCheckThenRetrieval(
           );
         }
         const verdict = verdictFromFactCheck(claim, hit);
-        logVerdict(claim, verdict, sessionId, 'factcheck');
+        logVerdict(
+          claim,
+          verdict,
+          sessionId,
+          'factcheck',
+          undefined,
+          undefined,
+          false,
+          claimRegistry,
+        );
       } else {
         server.log.debug(
           { sessionId, claimId: claim.id, elapsedMs },
@@ -657,13 +694,28 @@ async function runFactCheckThenRetrieval(
   const synthStarted = Date.now();
   try {
     const context = transcriptWindow?.snapshot() ?? '';
+    const topic = topicTracker?.current() ?? null;
+    const relatedPriors = claimRegistry?.findRelated(claim) ?? [];
+    const synthOpts: Parameters<typeof synthesiser.synthesise>[2] = {};
+    if (context) synthOpts.context = context;
+    if (topic) synthOpts.topic = topic;
+    if (relatedPriors.length > 0) synthOpts.relatedPriors = relatedPriors;
     const { verdict, usage } = await synthesiser.synthesise(
       claim,
       filteredPassages,
-      context ? { context } : {},
+      synthOpts,
     );
     const elapsedMs = Date.now() - synthStarted;
-    logVerdict(claim, verdict, sessionId, 'sonnet', usage, elapsedMs);
+    logVerdict(
+      claim,
+      verdict,
+      sessionId,
+      'sonnet',
+      usage,
+      elapsedMs,
+      false,
+      claimRegistry,
+    );
   } catch (err) {
     server.log.warn(
       { err, sessionId, claimId: claim.id },
@@ -680,6 +732,7 @@ function logVerdict(
   usage?: SynthesiserUsage,
   elapsedMs?: number,
   fromCache: boolean = false,
+  claimRegistry?: ClaimRegistry,
 ): void {
   server.log.info(
     {
@@ -717,6 +770,16 @@ function logVerdict(
         server.log.warn({ err, key }, 'cache write failed');
       });
   }
+
+  // Layer B: keep every verdict in the session registry so future claims
+  // can reference it. Cache hits are registered too — a replayed claim is
+  // still a prior the current synthesis should consider.
+  claimRegistry?.add({
+    claim,
+    verdict,
+    synthesisedBy: source,
+    at: Date.now(),
+  });
 }
 
 function toBuffer(data: RawData): Buffer | null {

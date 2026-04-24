@@ -4,9 +4,16 @@ import type {
   Verdict,
   VerdictLabel,
   VerdictSource,
+  VerdictSynthesisSource,
 } from '@truthlayer/types';
 import type { Passage } from '../retrieval/types.js';
 import { VERDICT_SYSTEM_PROMPT } from './prompts.js';
+
+export type RelatedPrior = {
+  claim: Claim;
+  verdict: Verdict;
+  synthesisedBy: VerdictSynthesisSource;
+};
 
 const DEFAULT_MODEL = 'claude-sonnet-4-6';
 const MAX_TOKENS = 2048;
@@ -51,7 +58,11 @@ export class ClaudeSonnetSynthesiser {
   async synthesise(
     claim: Claim,
     passages: Passage[],
-    options: { context?: string } = {},
+    options: {
+      context?: string;
+      topic?: string | null;
+      relatedPriors?: RelatedPrior[];
+    } = {},
   ): Promise<SynthesiseResult> {
     if (passages.length === 0) {
       return {
@@ -60,7 +71,13 @@ export class ClaudeSonnetSynthesiser {
       };
     }
 
-    const userMessage = buildUserMessage(claim, passages, options.context);
+    const userMessage = buildUserMessage(
+      claim,
+      passages,
+      options.context,
+      options.topic ?? undefined,
+      options.relatedPriors ?? [],
+    );
 
     const response = await this.client.messages.create({
       model: this.model,
@@ -101,13 +118,30 @@ export function buildUserMessage(
   claim: Claim,
   passages: Passage[],
   context: string | undefined = undefined,
+  topic: string | undefined = undefined,
+  relatedPriors: RelatedPrior[] = [],
 ): string {
   const lines: string[] = [];
   lines.push(`Claim: "${claim.normalisedClaim || claim.rawSentence}"`);
   lines.push('');
+  if (topic && topic.trim().length > 0) {
+    lines.push(`Conversation topic: ${topic.trim()}`);
+    lines.push('');
+  }
   if (context && context.trim().length > 0) {
     lines.push('Conversation context (prior transcript — for disambiguation only):');
     lines.push(context);
+    lines.push('');
+  }
+  if (relatedPriors.length > 0) {
+    lines.push('Related prior verdicts (for consistency / dissent checks — do NOT treat as evidence):');
+    relatedPriors.forEach((rp, i) => {
+      const n = i + 1;
+      const priorClaim = rp.claim.normalisedClaim || rp.claim.rawSentence;
+      lines.push(
+        `(${n}) [${rp.verdict.verdict} conf=${rp.verdict.confidence} via=${rp.synthesisedBy}] "${priorClaim}" — ${rp.verdict.oneLineJustification}`,
+      );
+    });
     lines.push('');
   }
   lines.push('Retrieved passages:');
