@@ -38,7 +38,11 @@
   --tl-radius-md: 4px;
 
   --tl-font:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --tl-font-serif:
+    'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  --tl-font-mono:
+    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Screen-reader-only utility. Used to announce reconnect state without
@@ -112,9 +116,11 @@ body {
 }
 
 .tl-brand-name {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-family: var(--tl-font-serif);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-feature-settings: 'ss01' on;
 }
 
 .tl-header-controls {
@@ -373,10 +379,13 @@ body {
 
 .tl-card-claim {
   margin: 0;
-  font-size: 13px;
+  font-family: var(--tl-font-serif);
+  font-size: 14px;
+  font-style: italic;
   line-height: 1.45;
   color: var(--tl-text);
-  /* Quotes come from the JSX. */
+  /* Italic serif gives the quoted speech a "voice" — reads like reported
+   * dialogue instead of a form-field value. Quotes come from the JSX. */
 }
 
 .tl-card-verdict-row {
@@ -430,15 +439,17 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--tl-font-mono);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 3px 8px;
   border: 1px solid var(--tl-border-strong);
-  border-radius: 2px;
+  border-radius: var(--tl-radius-sm);
   background: var(--tl-bg);
   color: var(--tl-text);
   line-height: 1.2;
+  font-feature-settings: 'tnum' on;
 }
 
 .tl-badge-label {
@@ -657,11 +668,7 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* Subtle accent when the card flags missing context. */
-.tl-card-missing-context {
-  border-left: 3px solid var(--tl-text);
-  padding-left: 9px;
-}
+/* Missing-context signal is the amber accent dot up top; no left-rail. */
 
 /* ---------- settings drawer ---------- */
 
