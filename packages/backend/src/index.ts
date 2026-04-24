@@ -491,7 +491,10 @@ server.get('/audio', { websocket: true }, async (socket) => {
 });
 
 const port = Number(process.env.PORT ?? 3000);
-const host = process.env.HOST ?? '0.0.0.0';
+// Loopback by default. Opting into non-loopback exposure (HOST=0.0.0.0) is
+// explicit so /events doesn't accidentally broadcast live transcripts on
+// the LAN — see /security-review Vuln 1.
+const host = process.env.HOST ?? '127.0.0.1';
 
 server.listen({ port, host }).catch((err: unknown) => {
   server.log.error(err);
