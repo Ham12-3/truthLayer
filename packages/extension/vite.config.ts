@@ -21,6 +21,9 @@ export default defineConfig({
         popup: resolve(here, 'popup.html'),
         offscreen: resolve(here, 'offscreen.html'),
         sidepanel: resolve(here, 'sidepanel.html'),
+        // Design-review harness (not shipped as part of the MV3 extension
+        // bundle; Chrome loads only pages referenced by manifest.json).
+        'sidepanel-harness': resolve(here, 'sidepanel-harness.html'),
         'service-worker': resolve(here, 'src/service-worker.ts'),
       },
       output: {

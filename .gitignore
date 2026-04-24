@@ -16,3 +16,4 @@ packages/backend/recordings/
 
 # Ticket 13: JSONL fallback report store
 packages/backend/reports/
+.gstack/
