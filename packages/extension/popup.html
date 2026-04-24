@@ -3,52 +3,223 @@
   <head>
     <meta charset="UTF-8" />
     <title>TruthLayer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
     <style>
+      :root {
+        --tl-bg: #ffffff;
+        --tl-bg-muted: #f6f6f6;
+        --tl-border: #e5e5e5;
+        --tl-border-strong: #cccccc;
+        --tl-text: #111111;
+        --tl-text-muted: #5a5a5a;
+        --tl-text-faint: #8a8a8a;
+        --tl-green: #1f6b2c;
+        --tl-amber: #7a5418;
+        --tl-red: #8a2a2a;
+        --tl-font:
+          'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        --tl-font-serif:
+          'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+        --tl-font-mono:
+          'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
       body {
-        width: 260px;
         margin: 0;
-        padding: 16px;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        font-size: 13px;
-        color: #111;
       }
-      h1 {
+
+      body {
+        width: 300px;
+        padding: 14px 16px 12px;
+        font-family: var(--tl-font);
+        font-size: 13px;
+        color: var(--tl-text);
+        background: var(--tl-bg);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tl-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .tl-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tl-brand svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .tl-brand-name {
+        font-family: var(--tl-font-serif);
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .tl-source {
+        font-family: var(--tl-font-mono);
+        font-size: 10px;
+        color: var(--tl-text-muted);
+        padding: 2px 6px;
+        border: 1px solid var(--tl-border);
+        border-radius: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 120px;
+      }
+
+      .tl-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
         margin: 0 0 12px;
-        font-size: 14px;
-        font-weight: 600;
       }
-      button {
-        width: 100%;
-        padding: 8px 12px;
+
+      .tl-btn {
+        font-family: var(--tl-font);
         font-size: 13px;
-        border: 1px solid #111;
-        background: #fff;
+        font-weight: 500;
+        padding: 9px 12px;
+        border: 1px solid var(--tl-text);
+        background: var(--tl-text);
+        color: var(--tl-bg);
         cursor: pointer;
+        border-radius: 2px;
+        width: 100%;
+        transition: background 140ms ease-out;
       }
-      button:disabled {
+
+      .tl-btn:hover:not(:disabled) {
+        background: #000;
+      }
+
+      .tl-btn:disabled {
+        background: var(--tl-text-faint);
+        border-color: var(--tl-text-faint);
         cursor: default;
-        color: #666;
-        border-color: #ccc;
       }
-      button + button {
-        margin-top: 8px;
-      }
-      .secondary {
-        border-color: #ccc;
-        color: #333;
-      }
-      p {
-        margin: 10px 0 0;
-        color: #666;
+
+      .tl-btn-secondary {
+        font-family: var(--tl-font-mono);
         font-size: 11px;
+        color: var(--tl-text-muted);
+        background: transparent;
+        border: none;
+        padding: 6px 4px 2px;
+        cursor: pointer;
+        text-align: center;
+        transition: color 120ms ease-out;
+      }
+
+      .tl-btn-secondary:hover {
+        color: var(--tl-text);
+      }
+
+      .tl-status {
+        margin: 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--tl-border);
+        font-family: var(--tl-font-mono);
+        font-size: 10px;
+        color: var(--tl-text-faint);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.3;
+      }
+
+      .tl-status::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--tl-text-faint);
+        flex-shrink: 0;
+      }
+
+      .tl-status.is-ok {
+        color: var(--tl-text);
+      }
+
+      .tl-status.is-ok::before {
+        background: var(--tl-green);
+      }
+
+      .tl-status.is-working {
+        color: var(--tl-text-muted);
+      }
+
+      .tl-status.is-working::before {
+        background: var(--tl-amber);
+      }
+
+      .tl-status.is-err {
+        color: var(--tl-red);
+      }
+
+      .tl-status.is-err::before {
+        background: var(--tl-red);
       }
     </style>
   </head>
   <body>
-    <h1>TruthLayer</h1>
-    <button id="start">Start</button>
-    <button id="open-panel" class="secondary">Open side panel</button>
-    <p id="status">Idle</p>
+    <header class="tl-head">
+      <div class="tl-brand">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="2" y="9" width="16" height="2" rx="1" fill="currentColor" />
+          <circle
+            cx="10"
+            cy="10"
+            r="4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+          <line
+            x1="10"
+            y1="2"
+            x2="10"
+            y2="18"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="tl-brand-name">TruthLayer</span>
+      </div>
+      <span id="source-chip" class="tl-source">detecting…</span>
+    </header>
+
+    <div class="tl-actions">
+      <button id="start" class="tl-btn" type="button">Start listening</button>
+      <button id="open-panel" class="tl-btn-secondary" type="button">
+        Show side panel
+      </button>
+    </div>
+
+    <p id="status" class="tl-status">idle</p>
+
     <script type="module" src="./src/popup.ts"></script>
   </body>
 </html>
