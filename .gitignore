@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+.vite/
+*.log
+.env
+.env.local
+.env.*.local
+.DS_Store
+.idea/
+.vscode/
+*.tsbuildinfo
+
+# Ticket 3: backend-captured audio dumps
+packages/backend/recordings/
+
+# Ticket 13: JSONL fallback report store
+packages/backend/reports/

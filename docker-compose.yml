@@ -1,0 +1,77 @@
+# Local dev dependencies for TruthLayer. Brings up Redis (claim cache, T12)
+# and Postgres (verdict reports, T13) with persistent named volumes so data
+# survives `docker compose down` / machine restarts.
+#
+# Usage:
+#   docker compose up -d
+#   # then in .env.local:
+#   #   REDIS_URL=redis://127.0.0.1:6379
+#   #   DATABASE_URL=postgres://truthlayer:truthlayer@127.0.0.1:5432/truthlayer
+#   npm run dev
+#
+# To reset state: docker compose down -v
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: truthlayer-redis
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: truthlayer-postgres
+    environment:
+      POSTGRES_USER: truthlayer
+      POSTGRES_PASSWORD: truthlayer
+      POSTGRES_DB: truthlayer
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U truthlayer -d truthlayer']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  whisper:
+    # Local Whisper transcription service. Drop-in replacement for Deepgram
+    # for folks who can't use a cloud key. No diarisation (all speakers
+    # collapse to `s0` in the panel) and slightly higher latency because we
+    # chunk audio instead of streaming it.
+    #
+    # First boot downloads the ASR_MODEL (~140 MB for base.en); subsequent
+    # starts use the cached copy in the named volume.
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    container_name: truthlayer-whisper
+    environment:
+      ASR_ENGINE: faster_whisper
+      # tiny.en: ~39 MB, 2-3x faster inference on CPU than base.en, acceptable
+      # accuracy on clean audio. Bump to base.en / small.en for better quality.
+      ASR_MODEL: tiny.en
+    ports:
+      - '127.0.0.1:9000:9000'
+    volumes:
+      - whisper-models:/root/.cache
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/docs']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 300s
+
+volumes:
+  redis-data:
+  postgres-data:
+  whisper-models:

@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "TruthLayer",
+  "version": "0.0.1",
+  "description": "Real-time fact-check for live content. Pre-alpha.",
+  "permissions": [
+    "tabCapture",
+    "offscreen",
+    "activeTab",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*",
+    "https://*.youtube.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TruthLayer"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "minimum_chrome_version": "116"
+}

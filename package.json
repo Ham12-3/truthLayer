@@ -1,0 +1,25 @@
+{
+  "name": "truthlayer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Real-time fact-check for live content.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,extension -c blue,green \"npm -w @truthlayer/backend run dev\" \"npm -w @truthlayer/extension run dev\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm -ws run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.15.0"
+  }
+}
