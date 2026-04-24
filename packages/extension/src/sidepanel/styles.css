@@ -901,28 +901,34 @@ body {
   background: var(--tl-bg-muted); /* already raised; keep consistent */
 }
 
-/* Left-border accents by verdict. Greyscale base stays; the colour reads as
- * a scannable margin rail, not a loud banner. Left border dominant; no
- * full-card tint so long-session walls-of-cards don't feel busy. */
-.tl-card-false,
-.tl-card-mostly_false {
-  border-left: 3px solid var(--tl-red);
+/* Verdict signal lives on the badge; the card stays neutral. Previous
+ * coloured left-border rail was AI-slop pattern #8 — coloured-left-border
+ * on cards reads as an AI-generated SaaS sidebar. A single coloured dot
+ * at the card meta row scans just as fast without the slop. */
+.tl-card-accent-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tl-border-strong);
+  flex-shrink: 0;
 }
 
-.tl-card-true,
-.tl-card-mostly_true {
-  border-left: 3px solid var(--tl-green);
+.tl-card-false .tl-card-accent-dot,
+.tl-card-mostly_false .tl-card-accent-dot {
+  background: var(--tl-red);
 }
 
-.tl-card-mixed {
-  border-left: 3px solid var(--tl-amber);
+.tl-card-true .tl-card-accent-dot,
+.tl-card-mostly_true .tl-card-accent-dot {
+  background: var(--tl-green);
 }
 
-/* tl-card-missing-context was using the text colour — graduate to amber
- * since that's now our "needs nuance" accent. */
-.tl-card-missing-context {
-  border-left: 3px solid var(--tl-amber);
-  padding-left: 9px;
+.tl-card-mixed .tl-card-accent-dot {
+  background: var(--tl-amber);
+}
+
+.tl-card-missing-context .tl-card-accent-dot {
+  background: var(--tl-amber);
 }
 
 /* Shimmer on the pending badge so the user clocks that we're actively

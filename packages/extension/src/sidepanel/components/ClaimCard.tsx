@@ -56,6 +56,7 @@ export function ClaimCard({
         aria-expanded={expanded}
       >
         <div className="tl-card-meta">
+          <span className="tl-card-accent-dot" aria-hidden="true" />
           <span className="tl-card-time">{formatRelative(row.firstSeenAt, now)}</span>
           {claim.speaker && (
             <span className="tl-card-speaker">{claim.speaker}</span>
